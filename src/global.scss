@@ -35,3 +35,59 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+
+.error-banner {
+  display: block;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  background: rgba(var(--ion-color-danger-rgb), 0.1);
+  font-size: 0.88rem;
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 16px;
+  color: var(--ion-color-medium);
+}
+
+.empty-card {
+  text-align: center;
+
+  ion-icon {
+    font-size: 2.5rem;
+    color: var(--ion-color-medium);
+  }
+
+  h3 {
+    margin: 8px 0 4px;
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 0 0 14px;
+    color: var(--ion-color-medium);
+    font-size: 0.9rem;
+  }
+}
+
+.driver-avatar .avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ion-color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 0.88rem;
+}

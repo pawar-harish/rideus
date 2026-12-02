@@ -1,0 +1,153 @@
+.auth-shell {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+.hero-banner {
+  padding: 16px 8px 12px;
+
+  h1 {
+    margin: 10px 0 6px;
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ion-color-medium);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(var(--ion-color-primary-rgb), 0.12);
+  color: var(--ion-color-primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 4px 16px;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ion-color-medium);
+
+  &.active {
+    color: var(--ion-color-primary);
+
+    .step-dot {
+      background: var(--ion-color-primary);
+      color: #ffffff;
+    }
+  }
+
+  &.done {
+    color: var(--ion-color-success);
+
+    .step-dot {
+      background: var(--ion-color-success);
+      color: #ffffff;
+    }
+  }
+}
+
+.step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(var(--ion-color-medium-rgb), 0.18);
+  font-size: 0.78rem;
+}
+
+.step-line {
+  flex: 1;
+  height: 2px;
+  background: rgba(var(--ion-color-medium-rgb), 0.2);
+  margin: 0 8px;
+}
+
+.error-banner {
+  display: block;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  background: rgba(var(--ion-color-danger-rgb), 0.1);
+  font-size: 0.88rem;
+}
+
+.phone-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.country-item {
+  flex: 0 0 132px;
+}
+
+.number-item {
+  flex: 1;
+}
+
+.form-field {
+  margin-bottom: 12px;
+}
+
+.vehicle-toggle {
+  margin: 8px 0;
+  --padding-start: 0;
+}
+
+.vehicle-box {
+  padding-top: 4px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.submit-btn {
+  margin-top: 16px;
+}
+
+.account-meta {
+  color: var(--ion-color-medium);
+  margin: 0 0 12px;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(var(--ion-color-medium-rgb), 0.08);
+  margin-bottom: 16px;
+}
+
+.action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

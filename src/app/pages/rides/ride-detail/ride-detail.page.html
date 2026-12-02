@@ -1,0 +1,199 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/search-rides"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Ride Details</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="detail-shell">
+    @if (loading()) {
+    <div class="state-box">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading ride...</p>
+    </div>
+    } @else if (!ride()) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Ride not found</ion-card-title>
+        <ion-card-subtitle>This ride may have been removed or cancelled.</ion-card-subtitle>
+      </ion-card-header>
+    </ion-card>
+    } @else { @let activeRide = ride()!; @if (errorMessage()) {
+    <ion-note color="danger" class="error-banner">{{ errorMessage() }}</ion-note>
+    }
+
+    <!-- Google Map Polyline Display -->
+    <div class="map-card">
+      <div #rideDetailMap class="map-canvas" [class.hidden-map]="!isMapsConfigured"></div>
+      @if (!isMapsConfigured) {
+      <div class="map-fallback">
+        <ion-icon name="map-outline"></ion-icon>
+        <strong>{{ activeRide.origin.shortName }} → {{ activeRide.destination.shortName }}</strong>
+        <span> {{ activeRide.distanceText }} · {{ activeRide.durationText }} · Polyline stored </span>
+      </div>
+      }
+    </div>
+
+    <!-- Route & Schedule Summary -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-row">
+          <div>
+            <ion-card-subtitle>
+              {{ formatDeparture(activeRide.departureTime) | date: 'EEEE, MMM d · h:mm a' }}
+            </ion-card-subtitle>
+            <ion-card-title>
+              {{ activeRide.origin.shortName }} → {{ activeRide.destination.shortName }}
+            </ion-card-title>
+          </div>
+          <ion-badge
+            [color]="
+                activeRide.status === 'active'
+                  ? 'success'
+                  : activeRide.status === 'full'
+                    ? 'warning'
+                    : 'medium'
+              "
+          >
+            {{ activeRide.status | uppercase }}
+          </ion-badge>
+        </div>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="route-stops">
+          <div class="stop-item">
+            <ion-icon name="location-outline" color="primary"></ion-icon>
+            <div>
+              <span class="stop-label">Pickup</span>
+              <strong>{{ activeRide.origin.address }}</strong>
+            </div>
+          </div>
+          <div class="stop-item">
+            <ion-icon name="navigate-outline" color="secondary"></ion-icon>
+            <div>
+              <span class="stop-label">Drop-off</span>
+              <strong>{{ activeRide.destination.address }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="chips-row">
+          <ion-chip color="primary">{{ activeRide.distanceText }}</ion-chip>
+          <ion-chip color="secondary">{{ activeRide.durationText }}</ion-chip>
+          <ion-chip color="success">{{ activeRide.seatsAvailable }} / {{ activeRide.seatsTotal }} seats left</ion-chip>
+          @if (activeRide.preferences.airConditioned) {
+          <ion-chip>A/C</ion-chip>
+          } @if (activeRide.preferences.luggageAllowed) {
+          <ion-chip>Luggage OK</ion-chip>
+          } @if (activeRide.preferences.petsAllowed) {
+          <ion-chip>Pets OK</ion-chip>
+          }
+        </div>
+
+        @if (activeRide.notes) {
+        <p class="trip-notes">"{{ activeRide.notes }}"</p>
+        }
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Driver Card -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-subtitle>Driver</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="driver-row">
+          <div class="driver-left">
+            <ion-avatar class="driver-avatar">
+              <div class="avatar-fallback">{{ getInitials(activeRide.driver.fullName) }}</div>
+            </ion-avatar>
+            <div>
+              <div class="driver-name">
+                <strong>{{ activeRide.driver.fullName }}</strong>
+                @if (activeRide.driver.isVerified) {
+                <ion-icon name="shield-checkmark" color="success"></ion-icon>
+                }
+              </div>
+              @if (activeRide.driver.vehicle; as vehicle) {
+              <div class="vehicle-meta">
+                <ion-icon name="car-sport-outline"></ion-icon>
+                <span> {{ vehicle.color }} {{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.licensePlate }} </span>
+              </div>
+              }
+            </div>
+          </div>
+
+          <div class="rating-pill">
+            <ion-icon name="star" color="warning"></ion-icon>
+            <span>{{ activeRide.driver.rating | number: '1.1-1' }}</span>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Booking / Driver Action Card -->
+    @if (isOwnRide()) {
+    <ion-card>
+      <ion-card-content>
+        <p class="own-ride-copy">You posted this ride.</p>
+        @if (activeRide.status === 'active' || activeRide.status === 'full') {
+        <ion-button
+          expand="block"
+          color="danger"
+          fill="outline"
+          [disabled]="bookingInProgress()"
+          (click)="onCancelRide()"
+        >
+          <ion-icon slot="start" name="trash-outline"></ion-icon>
+          Cancel Ride
+        </ion-button>
+        }
+      </ion-card-content>
+    </ion-card>
+    } @else if (activeRide.status === 'active' && activeRide.seatsAvailable > 0) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Reserve your seat</ion-card-title>
+        <ion-card-subtitle>${{ activeRide.pricePerSeat }} per seat</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="seat-select-row">
+          <span>Seats to book</span>
+          <div class="seats-stepper">
+            <ion-button fill="outline" size="small" (click)="adjustSeats(-1)">-</ion-button>
+            <strong>{{ seatsToBook() }}</strong>
+            <ion-button fill="outline" size="small" (click)="adjustSeats(1)">+</ion-button>
+          </div>
+        </div>
+
+        <ion-item lines="outline" class="note-item">
+          <ion-textarea
+            label="Pickup note for driver (optional)"
+            labelPlacement="floating"
+            [rows]="2"
+            [ngModel]="pickupNote()"
+            (ngModelChange)="pickupNote.set($event ?? '')"
+            placeholder="I'll be waiting outside the main entrance"
+          ></ion-textarea>
+        </ion-item>
+
+        <div class="total-row">
+          <span>Total</span>
+          <strong>${{ totalPrice() }} {{ activeRide.currency }}</strong>
+        </div>
+
+        <ion-button expand="block" size="large" [disabled]="bookingInProgress()" (click)="onBookRide()">
+          @if (bookingInProgress()) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+          Booking... } @else {
+          <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+          {{ isVerified() ? 'Book Ride Now' : 'Verify Account to Book' }} }
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+    } }
+  </div>
+</ion-content>

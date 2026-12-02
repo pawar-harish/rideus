@@ -1,0 +1,139 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>My Trips</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="bookings-shell">
+    <ion-segment class="trips-segment" [value]="activeTab()" (ionChange)="onTabChange($any($event.detail.value))">
+      <ion-segment-button value="booked">
+        <ion-icon name="ticket-outline"></ion-icon>
+        <ion-label>Booked ({{ bookings().length }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="posted">
+        <ion-icon name="car-outline"></ion-icon>
+        <ion-label>Posted ({{ postedRides().length }})</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    @if (loading()) {
+    <div class="state-box">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Loading your trips...</p>
+    </div>
+    } @else if (activeTab() === 'booked') { @if (bookings().length === 0) {
+    <ion-card class="empty-card">
+      <ion-card-content>
+        <ion-icon name="ticket-outline"></ion-icon>
+        <h3>No booked rides yet</h3>
+        <p>Browse upcoming verified rides and reserve a seat in seconds.</p>
+        <ion-button routerLink="/tabs/search-rides" fill="outline">
+          <ion-icon slot="start" name="search-outline"></ion-icon>
+          Find a Ride
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+    } @else { @for (booking of bookings(); track booking.id) {
+    <ion-card class="trip-card">
+      <ion-card-header>
+        <div class="card-header-row">
+          <div>
+            <ion-card-subtitle>
+              {{ formatDate(booking.rideSummary.departureTime) | date: 'EEE, MMM d · h:mm a' }}
+            </ion-card-subtitle>
+            <ion-card-title>
+              {{ booking.rideSummary.origin.shortName }} → {{ booking.rideSummary.destination.shortName }}
+            </ion-card-title>
+          </div>
+          <ion-badge
+            [color]="
+                    booking.status === 'confirmed'
+                      ? 'success'
+                      : booking.status === 'cancelled'
+                        ? 'danger'
+                        : 'medium'
+                  "
+          >
+            {{ booking.status | uppercase }}
+          </ion-badge>
+        </div>
+      </ion-card-header>
+      <ion-card-content>
+        <p class="trip-meta">
+          Driver: <strong>{{ booking.rideSummary.driverName }}</strong> · {{ booking.seatsBooked }} seat(s) · Total:
+          <strong>${{ booking.totalPrice }} {{ booking.currency }}</strong>
+        </p>
+
+        <div class="actions-row">
+          <ion-button size="small" fill="outline" [routerLink]="['/rides', booking.rideId]">
+            <ion-icon slot="start" name="open-outline"></ion-icon>
+            View Ride
+          </ion-button>
+
+          @if (booking.status === 'confirmed') {
+          <ion-button size="small" fill="clear" color="danger" (click)="onCancelBooking(booking)">
+            <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+            Cancel
+          </ion-button>
+          }
+        </div>
+      </ion-card-content>
+    </ion-card>
+    } } } @else { @if (postedRides().length === 0) {
+    <ion-card class="empty-card">
+      <ion-card-content>
+        <ion-icon name="car-outline"></ion-icon>
+        <h3>No posted rides yet</h3>
+        <p>Share empty seats on your next drive and split travel costs.</p>
+        <ion-button routerLink="/tabs/post-ride" fill="outline">
+          <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+          Post a Ride
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+    } @else { @for (ride of postedRides(); track ride.id) {
+    <ion-card class="trip-card">
+      <ion-card-header>
+        <div class="card-header-row">
+          <div>
+            <ion-card-subtitle> {{ formatDate(ride.departureTime) | date: 'EEE, MMM d · h:mm a' }} </ion-card-subtitle>
+            <ion-card-title> {{ ride.origin.shortName }} → {{ ride.destination.shortName }} </ion-card-title>
+          </div>
+          <ion-badge
+            [color]="
+                    ride.status === 'active'
+                      ? 'success'
+                      : ride.status === 'full'
+                        ? 'warning'
+                        : 'medium'
+                  "
+          >
+            {{ ride.status | uppercase }}
+          </ion-badge>
+        </div>
+      </ion-card-header>
+      <ion-card-content>
+        <p class="trip-meta">
+          {{ ride.seatsAvailable }} / {{ ride.seatsTotal }} seats remaining ·
+          <strong>${{ ride.pricePerSeat }}</strong> per seat
+        </p>
+
+        <div class="actions-row">
+          <ion-button size="small" fill="outline" [routerLink]="['/rides', ride.id]">
+            <ion-icon slot="start" name="open-outline"></ion-icon>
+            Details
+          </ion-button>
+
+          @if (ride.status === 'active' || ride.status === 'full') {
+          <ion-button size="small" fill="clear" color="danger" (click)="onCancelRide(ride)">
+            <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+            Cancel Ride
+          </ion-button>
+          }
+        </div>
+      </ion-card-content>
+    </ion-card>
+    } } }
+  </div>
+</ion-content>

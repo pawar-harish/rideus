@@ -1,0 +1,247 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/search-rides"></ion-back-button>
+    </ion-buttons>
+    <ion-title>RideUs Account</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <div class="auth-shell">
+    <div class="hero-banner">
+      <div class="brand-pill">
+        <ion-icon name="car-sport-outline"></ion-icon>
+        <span>RideUs</span>
+      </div>
+      <h1>Trusted community rides</h1>
+      <p>Sign in with your phone number and complete your profile to post or book verified rides.</p>
+    </div>
+
+    @if (isAuthenticated() && userProfile()?.isProfileComplete && step() !== 'profile') {
+    <ion-card class="account-card">
+      <ion-card-header>
+        <ion-card-subtitle>Signed in</ion-card-subtitle>
+        <ion-card-title>{{ userProfile()?.fullName }}</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p class="account-meta">{{ userProfile()?.phoneNumber }} · {{ userProfile()?.email }}</p>
+        <div class="status-row">
+          <span>Account verification:</span>
+          <ion-badge [color]="userProfile()?.verificationStatus === 'verified' ? 'success' : 'warning'">
+            {{ userProfile()?.verificationStatus | uppercase }}
+          </ion-badge>
+        </div>
+
+        <div class="action-stack">
+          <ion-button expand="block" (click)="onEnterProfileEdit()">
+            <ion-icon slot="start" name="person-outline"></ion-icon>
+            Edit Profile & Vehicle
+          </ion-button>
+          <ion-button expand="block" color="secondary" (click)="onGoToVerification()">
+            <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
+            Identity Verification
+          </ion-button>
+          <ion-button expand="block" fill="outline" color="medium" (click)="onLogout()">
+            <ion-icon slot="start" name="log-out-outline"></ion-icon>
+            Sign Out
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+    } @else {
+    <!-- Step indicator -->
+    <div class="stepper">
+      <div class="step-item" [class.active]="step() === 'phone'" [class.done]="step() !== 'phone'">
+        <span class="step-dot">1</span>
+        <span>Phone</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step-item" [class.active]="step() === 'otp'" [class.done]="step() === 'profile'">
+        <span class="step-dot">2</span>
+        <span>OTP</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step-item" [class.active]="step() === 'profile'">
+        <span class="step-dot">3</span>
+        <span>Profile</span>
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+    <ion-note color="danger" class="error-banner">{{ errorMessage() }}</ion-note>
+    } @if (step() === 'phone') {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Verify your phone</ion-card-title>
+        <ion-card-subtitle>We will send a 6-digit SMS code via Firebase Auth</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <form [formGroup]="phoneForm" (ngSubmit)="onSendOtp()">
+          <div class="phone-row">
+            <ion-item class="country-item" lines="outline">
+              <ion-select aria-label="Country code" formControlName="countryCode" interface="popover">
+                <ion-select-option value="+1">+1 (US/CA)</ion-select-option>
+                <ion-select-option value="+44">+44 (UK)</ion-select-option>
+                <ion-select-option value="+91">+91 (IN)</ion-select-option>
+                <ion-select-option value="+61">+61 (AU)</ion-select-option>
+                <ion-select-option value="+49">+49 (DE)</ion-select-option>
+                <ion-select-option value="+81">+81 (JP)</ion-select-option>
+              </ion-select>
+            </ion-item>
+
+            <ion-item class="number-item" lines="outline">
+              <ion-input
+                label="Phone number"
+                labelPlacement="floating"
+                type="tel"
+                inputmode="numeric"
+                placeholder="4155551234"
+                formControlName="phoneNumber"
+              ></ion-input>
+            </ion-item>
+          </div>
+
+          <div id="recaptcha-container"></div>
+
+          <ion-button class="submit-btn" expand="block" type="submit" [disabled]="loading() || phoneForm.invalid">
+            @if (loading()) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+            Sending Code... } @else {
+            <ion-icon slot="start" name="phone-portrait-outline"></ion-icon>
+            Send OTP Code }
+          </ion-button>
+        </form>
+      </ion-card-content>
+    </ion-card>
+    } @if (step() === 'otp') {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Enter 6-digit code</ion-card-title>
+        <ion-card-subtitle>Sent to {{ fullPhone() }}</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <form [formGroup]="otpForm" (ngSubmit)="onVerifyOtp()">
+          <ion-item lines="outline">
+            <ion-input
+              label="Verification code"
+              labelPlacement="floating"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="123456"
+              formControlName="code"
+            ></ion-input>
+          </ion-item>
+
+          <ion-button class="submit-btn" expand="block" type="submit" [disabled]="loading() || otpForm.invalid">
+            @if (loading()) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+            Verifying... } @else {
+            <ion-icon slot="start" name="key-outline"></ion-icon>
+            Verify & Continue }
+          </ion-button>
+
+          <ion-button expand="block" fill="clear" size="small" (click)="onEditPhone()">
+            Change phone number
+          </ion-button>
+        </form>
+      </ion-card-content>
+    </ion-card>
+    } @if (step() === 'profile') {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Complete your profile</ion-card-title>
+        <ion-card-subtitle>Tell co-travelers who you are</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()">
+          <ion-item lines="outline" class="form-field">
+            <ion-input
+              label="Full name"
+              labelPlacement="floating"
+              type="text"
+              placeholder="Alex Morgan"
+              formControlName="fullName"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item lines="outline" class="form-field">
+            <ion-input
+              label="Email address"
+              labelPlacement="floating"
+              type="email"
+              placeholder="alex@example.com"
+              formControlName="email"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item lines="outline" class="form-field">
+            <ion-textarea
+              label="Short bio (optional)"
+              labelPlacement="floating"
+              [rows]="2"
+              placeholder="Commuting weekdays, love good playlists..."
+              formControlName="bio"
+            ></ion-textarea>
+          </ion-item>
+
+          <ion-item lines="none" class="vehicle-toggle">
+            <ion-label>I also plan to drive & post rides</ion-label>
+            <ion-toggle [checked]="includeVehicle()" (ionChange)="onToggleVehicle($event.detail.checked)"></ion-toggle>
+          </ion-item>
+
+          @if (includeVehicle()) {
+          <div class="vehicle-box">
+            <div class="two-col">
+              <ion-item lines="outline" class="form-field">
+                <ion-input
+                  label="Make"
+                  labelPlacement="floating"
+                  placeholder="Toyota"
+                  formControlName="vehicleMake"
+                ></ion-input>
+              </ion-item>
+              <ion-item lines="outline" class="form-field">
+                <ion-input
+                  label="Model"
+                  labelPlacement="floating"
+                  placeholder="Camry"
+                  formControlName="vehicleModel"
+                ></ion-input>
+              </ion-item>
+            </div>
+            <div class="two-col">
+              <ion-item lines="outline" class="form-field">
+                <ion-input
+                  label="Color"
+                  labelPlacement="floating"
+                  placeholder="Silver"
+                  formControlName="vehicleColor"
+                ></ion-input>
+              </ion-item>
+              <ion-item lines="outline" class="form-field">
+                <ion-input
+                  label="License plate"
+                  labelPlacement="floating"
+                  placeholder="8XYZ123"
+                  formControlName="vehiclePlate"
+                ></ion-input>
+              </ion-item>
+            </div>
+          </div>
+          }
+
+          <ion-button class="submit-btn" expand="block" type="submit" [disabled]="loading() || profileForm.invalid">
+            @if (loading()) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+            Saving Profile... } @else {
+            <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
+            Save & Continue to Verification }
+          </ion-button>
+        </form>
+      </ion-card-content>
+    </ion-card>
+    } }
+  </div>
+</ion-content>

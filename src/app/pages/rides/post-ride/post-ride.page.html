@@ -1,0 +1,208 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Post a Ride</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="post-shell">
+    @if (errorMessage()) {
+    <ion-note color="danger" class="error-banner">{{ errorMessage() }}</ion-note>
+    }
+
+    <form [formGroup]="rideForm" (ngSubmit)="onPublishRide()">
+      <!-- Route selection -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Route</ion-card-title>
+          <ion-card-subtitle>Select pickup & drop-off locations via Google Places</ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-item lines="outline" class="field-item">
+            <ion-icon slot="start" name="locate-outline" color="primary"></ion-icon>
+            <ion-input
+              label="Origin"
+              labelPlacement="floating"
+              placeholder="e.g. San Francisco"
+              [value]="originQuery()"
+              (ionInput)="onOriginInput($any($event.detail.value ?? ''))"
+            ></ion-input>
+          </ion-item>
+
+          @if (originSuggestions().length > 0) {
+          <ion-list class="suggestions-list" lines="full">
+            @for (item of originSuggestions(); track item.placeId) {
+            <ion-item button (click)="selectPlace(item, 'origin')">
+              <ion-icon slot="start" name="location-outline"></ion-icon>
+              <ion-label>
+                <h3>{{ item.mainText }}</h3>
+                <p>{{ item.secondaryText || item.description }}</p>
+              </ion-label>
+            </ion-item>
+            }
+          </ion-list>
+          }
+
+          <ion-item lines="outline" class="field-item">
+            <ion-icon slot="start" name="navigate-outline" color="secondary"></ion-icon>
+            <ion-input
+              label="Destination"
+              labelPlacement="floating"
+              placeholder="e.g. San Jose"
+              [value]="destinationQuery()"
+              (ionInput)="onDestinationInput($any($event.detail.value ?? ''))"
+            ></ion-input>
+          </ion-item>
+
+          @if (destinationSuggestions().length > 0) {
+          <ion-list class="suggestions-list" lines="full">
+            @for (item of destinationSuggestions(); track item.placeId) {
+            <ion-item button (click)="selectPlace(item, 'destination')">
+              <ion-icon slot="start" name="location-outline"></ion-icon>
+              <ion-label>
+                <h3>{{ item.mainText }}</h3>
+                <p>{{ item.secondaryText || item.description }}</p>
+              </ion-label>
+            </ion-item>
+            }
+          </ion-list>
+          }
+
+          <!-- Map preview -->
+          <div class="map-wrapper">
+            <div #postRideMap class="map-canvas" [class.hidden-map]="!isMapsConfigured"></div>
+            @if (!isMapsConfigured) {
+            <div class="map-placeholder">
+              <ion-icon name="map-outline"></ion-icon>
+              <strong>Google Maps Preview</strong>
+              <span>
+                Add your <code>googleMapsApiKey</code> in <code>environment.ts</code> to render live interactive maps &
+                Directions API polylines.
+              </span>
+            </div>
+            }
+          </div>
+
+          @if (calculatingRoute()) {
+          <div class="route-calc-row">
+            <ion-spinner name="dots"></ion-spinner>
+            <span>Calculating route...</span>
+          </div>
+          } @else if (routeSummary(); as summary) {
+          <div class="route-metrics">
+            <ion-chip color="primary">{{ summary.distanceText }}</ion-chip>
+            <ion-chip color="secondary">{{ summary.durationText }}</ion-chip>
+            @if (summary.isEstimated) {
+            <ion-chip color="medium">Estimated</ion-chip>
+            }
+          </div>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Date & Time -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Schedule</ion-card-title>
+          <ion-card-subtitle>Choose departure date and time</ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="schedule-row">
+            <div class="schedule-label">
+              <ion-icon name="calendar-outline" color="primary"></ion-icon>
+              <span>Departure</span>
+            </div>
+            <ion-datetime-button datetime="post-ride-datetime"></ion-datetime-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-modal [keepContentsMounted]="true">
+        <ng-template>
+          <ion-datetime
+            id="post-ride-datetime"
+            presentation="date-time"
+            [min]="minDepartureIso"
+            [value]="rideForm.controls.departureTime.value"
+            (ionChange)="onDepartureChange($event.detail.value)"
+          ></ion-datetime>
+        </ng-template>
+      </ion-modal>
+
+      <!-- Pricing & Seats -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title>Seats & Pricing</ion-card-title>
+          <ion-card-subtitle>Set passenger capacity and contribution per seat</ion-card-subtitle>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="seats-row">
+            <div class="seats-title">
+              <ion-icon name="people-outline" color="primary"></ion-icon>
+              <span>Available seats</span>
+            </div>
+            <div class="seats-stepper">
+              <ion-button type="button" fill="outline" size="small" (click)="adjustSeats(-1)"> - </ion-button>
+              <strong>{{ rideForm.controls.seatsTotal.value }}</strong>
+              <ion-button type="button" fill="outline" size="small" (click)="adjustSeats(1)"> + </ion-button>
+            </div>
+          </div>
+
+          <ion-item lines="outline" class="field-item">
+            <ion-icon slot="start" name="cash-outline" color="success"></ion-icon>
+            <ion-input
+              label="Price per seat (USD)"
+              labelPlacement="floating"
+              type="number"
+              min="1"
+              formControlName="pricePerSeat"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item lines="outline" class="field-item">
+            <ion-textarea
+              label="Trip notes (optional)"
+              labelPlacement="floating"
+              [rows]="2"
+              placeholder="Meeting near Caltrain station entrance..."
+              formControlName="notes"
+            ></ion-textarea>
+          </ion-item>
+
+          <div class="prefs-list">
+            <ion-item lines="none">
+              <ion-label>Instant booking</ion-label>
+              <ion-toggle formControlName="instantBooking"></ion-toggle>
+            </ion-item>
+            <ion-item lines="none">
+              <ion-label>Luggage allowed</ion-label>
+              <ion-toggle formControlName="luggageAllowed"></ion-toggle>
+            </ion-item>
+            <ion-item lines="none">
+              <ion-label>Air conditioned</ion-label>
+              <ion-toggle formControlName="airConditioned"></ion-toggle>
+            </ion-item>
+            <ion-item lines="none">
+              <ion-label>Pets allowed</ion-label>
+              <ion-toggle formControlName="petsAllowed"></ion-toggle>
+            </ion-item>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-button
+        expand="block"
+        type="submit"
+        size="large"
+        class="publish-btn"
+        [disabled]="submitting() || rideForm.invalid"
+      >
+        @if (submitting()) {
+        <ion-spinner name="crescent" slot="start"></ion-spinner>
+        Publishing Ride... } @else {
+        <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+        Publish Ride }
+      </ion-button>
+    </form>
+  </div>
+</ion-content>

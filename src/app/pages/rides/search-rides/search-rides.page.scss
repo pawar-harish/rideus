@@ -1,0 +1,167 @@
+.search-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 12px 32px;
+}
+
+.search-card,
+.verify-banner,
+.ride-card {
+  margin: 0 0 12px;
+}
+
+.route-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.location-item {
+  --border-radius: 10px;
+}
+
+.suggestions-list {
+  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.25);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: -4px;
+}
+
+.swap-btn {
+  align-self: center;
+}
+
+.filters-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.date-filter,
+.seats-filter,
+.driver-info,
+.driver-name,
+.cities-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seats-label,
+.route-meta,
+.vehicle-label,
+.verify-row p {
+  font-size: 0.82rem;
+  color: var(--ion-color-medium);
+}
+
+.seats-count {
+  min-width: 18px;
+  text-align: center;
+}
+
+.search-btn {
+  margin-top: 6px;
+}
+
+.verify-row,
+.results-header,
+.driver-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.verify-row p,
+.route-meta {
+  margin: 2px 0 0;
+}
+
+.results-header {
+  padding: 4px 4px 8px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+}
+
+.ride-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.16);
+}
+
+.time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--ion-color-primary);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.cities-row {
+  flex-wrap: wrap;
+  font-size: 1.05rem;
+
+  .arrow {
+    color: var(--ion-color-medium);
+  }
+}
+
+.price-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+
+  .price {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--ion-color-primary);
+  }
+
+  .per-seat {
+    font-size: 0.72rem;
+    color: var(--ion-color-medium);
+    margin-bottom: 4px;
+  }
+
+  .seats-chip {
+    margin: 0;
+    height: 24px;
+    font-size: 0.75rem;
+  }
+}
+
+.driver-strip {
+  padding-top: 10px;
+}
+
+.driver-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 0.85rem;
+}
+
+.driver-name {
+  gap: 5px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}

@@ -1,0 +1,208 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Find a Ride</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/auth" aria-label="Account">
+        <ion-icon slot="icon-only" name="person-circle-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="loadRides($any($event))">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="search-shell">
+    <!-- Search filter card -->
+    <ion-card class="search-card">
+      <ion-card-content>
+        <div class="route-inputs">
+          <div class="input-stack">
+            <ion-item lines="outline" class="location-item">
+              <ion-icon slot="start" name="locate-outline" color="primary"></ion-icon>
+              <ion-input
+                aria-label="Origin city or address"
+                placeholder="Leaving from (e.g. San Francisco)"
+                [value]="originQuery()"
+                (ionInput)="onOriginInput($any($event.detail.value ?? ''))"
+                clearInput="true"
+              ></ion-input>
+            </ion-item>
+
+            @if (originSuggestions().length > 0) {
+            <ion-list class="suggestions-list" lines="full">
+              @for (item of originSuggestions(); track item.placeId) {
+              <ion-item button (click)="selectSuggestion(item, 'origin')">
+                <ion-icon slot="start" name="location-outline"></ion-icon>
+                <ion-label>
+                  <h3>{{ item.mainText }}</h3>
+                  <p>{{ item.secondaryText || item.description }}</p>
+                </ion-label>
+              </ion-item>
+              }
+            </ion-list>
+            }
+
+            <ion-item lines="outline" class="location-item">
+              <ion-icon slot="start" name="navigate-outline" color="secondary"></ion-icon>
+              <ion-input
+                aria-label="Destination city or address"
+                placeholder="Going to (e.g. San Jose)"
+                [value]="destinationQuery()"
+                (ionInput)="onDestinationInput($any($event.detail.value ?? ''))"
+                clearInput="true"
+              ></ion-input>
+            </ion-item>
+
+            @if (destinationSuggestions().length > 0) {
+            <ion-list class="suggestions-list" lines="full">
+              @for (item of destinationSuggestions(); track item.placeId) {
+              <ion-item button (click)="selectSuggestion(item, 'destination')">
+                <ion-icon slot="start" name="location-outline"></ion-icon>
+                <ion-label>
+                  <h3>{{ item.mainText }}</h3>
+                  <p>{{ item.secondaryText || item.description }}</p>
+                </ion-label>
+              </ion-item>
+              }
+            </ion-list>
+            }
+          </div>
+
+          <ion-button fill="clear" class="swap-btn" aria-label="Swap origin and destination" (click)="swapLocations()">
+            <ion-icon slot="icon-only" name="swap-vertical-outline"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div class="filters-row">
+          <div class="date-filter">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <ion-datetime-button datetime="search-date-picker"></ion-datetime-button>
+            @if (selectedDate()) {
+            <ion-button fill="clear" size="small" aria-label="Clear date filter" (click)="clearDateFilter()">
+              <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+            </ion-button>
+            }
+          </div>
+
+          <div class="seats-filter">
+            <span class="seats-label">Seats:</span>
+            <ion-button fill="outline" size="small" (click)="adjustSeats(-1)">-</ion-button>
+            <strong class="seats-count">{{ minSeats() }}</strong>
+            <ion-button fill="outline" size="small" (click)="adjustSeats(1)">+</ion-button>
+          </div>
+        </div>
+
+        <ion-button expand="block" class="search-btn" (click)="loadRides()">
+          <ion-icon slot="start" name="search-outline"></ion-icon>
+          Search Rides
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-modal [keepContentsMounted]="true">
+      <ng-template>
+        <ion-datetime
+          id="search-date-picker"
+          presentation="date"
+          [min]="minDateIso"
+          [value]="selectedDate() ?? minDateIso"
+          (ionChange)="onDateChange($event.detail.value)"
+        ></ion-datetime>
+      </ng-template>
+    </ion-modal>
+
+    <!-- Account verification prompt banner -->
+    @if (isAuthenticated() && userProfile()?.verificationStatus !== 'verified') {
+    <ion-card color="light" class="verify-banner">
+      <ion-card-content>
+        <div class="verify-row">
+          <div>
+            <strong>Complete ID verification</strong>
+            <p>Verify your ID or Driving License to book or post rides.</p>
+          </div>
+          <ion-button size="small" routerLink="/verification">Verify</ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+    }
+
+    <!-- Results list -->
+    <div class="results-header">
+      <h2>Available Rides</h2>
+      <ion-badge color="medium">{{ rides().length }}</ion-badge>
+    </div>
+
+    @if (loading()) {
+    <div class="state-box">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Searching active rides...</p>
+    </div>
+    } @else if (rides().length === 0) {
+    <ion-card class="empty-card">
+      <ion-card-content>
+        <ion-icon name="car-outline"></ion-icon>
+        <h3>No matching rides right now</h3>
+        <p>Try clearing your filters or be the first driver to post this route.</p>
+        <ion-button routerLink="/tabs/post-ride" fill="outline">
+          <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+          Post a Ride
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+    } @else { @for (ride of rides(); track ride.id) {
+    <ion-card button class="ride-card" (click)="openRideDetail(ride)">
+      <ion-card-content>
+        <div class="ride-top">
+          <div class="route-summary">
+            <div class="time-pill">
+              <ion-icon name="time-outline"></ion-icon>
+              <span>{{ formatDeparture(ride.departureTime) | date: 'EEE, MMM d · h:mm a' }}</span>
+            </div>
+            <div class="cities-row">
+              <strong>{{ ride.origin.shortName }}</strong>
+              <span class="arrow">→</span>
+              <strong>{{ ride.destination.shortName }}</strong>
+            </div>
+            <p class="route-meta">{{ ride.distanceText }} · {{ ride.durationText }}</p>
+          </div>
+
+          <div class="price-col">
+            <span class="price">${{ ride.pricePerSeat }}</span>
+            <span class="per-seat">per seat</span>
+            <ion-chip color="success" class="seats-chip"> {{ ride.seatsAvailable }} left </ion-chip>
+          </div>
+        </div>
+
+        <div class="driver-strip">
+          <div class="driver-info">
+            <ion-avatar class="driver-avatar">
+              <div class="avatar-fallback">{{ getInitials(ride.driver.fullName) }}</div>
+            </ion-avatar>
+            <div>
+              <div class="driver-name">
+                <span>{{ ride.driver.fullName }}</span>
+                @if (ride.driver.isVerified) {
+                <ion-icon name="shield-checkmark" color="success"></ion-icon>
+                }
+              </div>
+              @if (ride.driver.vehicle) {
+              <span class="vehicle-label">
+                {{ ride.driver.vehicle.color }} {{ ride.driver.vehicle.make }} {{ ride.driver.vehicle.model }}
+              </span>
+              }
+            </div>
+          </div>
+
+          <div class="rating-pill">
+            <ion-icon name="star" color="warning"></ion-icon>
+            <span>{{ ride.driver.rating | number: '1.1-1' }}</span>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+    } }
+  </div>
+</ion-content>

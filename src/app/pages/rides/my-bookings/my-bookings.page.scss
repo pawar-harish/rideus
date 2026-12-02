@@ -1,0 +1,32 @@
+.bookings-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 12px 32px;
+}
+
+.trips-segment {
+  margin-bottom: 14px;
+}
+
+.trip-card {
+  margin: 0 0 12px;
+}
+
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.trip-meta {
+  margin: 0 0 12px;
+  color: var(--ion-color-medium);
+  font-size: 0.9rem;
+}
+
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

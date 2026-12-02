@@ -4,13 +4,15 @@
 
 export const environment = {
   production: false,
+  googleMapsApiKey: '', // Set your Google Maps Developer API key here (Maps JS, Places, Directions)
+  firebase: {
+    apiKey: 'AIzaSyAofZVerDBYx5iHlc9g6NTkG7Hgq8kIKcs',
+    authDomain: 'rideus-290d5.firebaseapp.com',
+    databaseURL: 'https://rideus-290d5-default-rtdb.firebaseio.com',
+    projectId: 'rideus-290d5',
+    storageBucket: 'rideus-290d5.firebasestorage.app',
+    messagingSenderId: '484011720763',
+    appId: '1:484011720763:web:a95942acbba5fcfc9a1c1e',
+    measurementId: 'G-F7B45KZE2T',
+  },
 };
-
-/*
- * For easier debugging in development mode, you can import the following file
- * to ignore zone related error stack frames such as `zone.run`, `zoneDelegate.invokeTask`.
- *
- * This import should be commented out in production mode because it will have a negative impact
- * on performance if an error is thrown.
- */
-// import 'zone.js/plugins/zone-error';  // Included with Angular CLI.

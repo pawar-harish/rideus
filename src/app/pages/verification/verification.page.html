@@ -1,0 +1,215 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/search-rides"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Account Verification</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <div class="verify-shell">
+    @if (guardReason()) {
+    <ion-card color="warning" class="notice-card">
+      <ion-card-content>
+        <div class="notice-row">
+          <ion-icon name="warning-outline"></ion-icon>
+          <span>
+            Fully verified accounts are required to post or book rides on RideUs. Complete your ID verification below to
+            unlock all features.
+          </span>
+        </div>
+      </ion-card-content>
+    </ion-card>
+    } @if (!isAuthenticated()) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Sign in required</ion-card-title>
+        <ion-card-subtitle>Verify your phone number first to submit documents</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-button expand="block" (click)="onGoToAuth()">Go to Phone Sign In</ion-button>
+      </ion-card-content>
+    </ion-card>
+    } @else {
+    <!-- Current verification status card -->
+    <ion-card class="status-card">
+      <ion-card-header>
+        <div class="status-header">
+          <div>
+            <ion-card-subtitle>Verification Status</ion-card-subtitle>
+            <ion-card-title>{{ userProfile()?.fullName || 'RideUs Member' }}</ion-card-title>
+          </div>
+          <ion-badge
+            [color]="
+                verificationStatus() === 'verified'
+                  ? 'success'
+                  : verificationStatus() === 'pending'
+                    ? 'warning'
+                    : verificationStatus() === 'rejected'
+                      ? 'danger'
+                      : 'medium'
+              "
+          >
+            {{ verificationStatus() | uppercase }}
+          </ion-badge>
+        </div>
+      </ion-card-header>
+      <ion-card-content>
+        @if (verificationStatus() === 'verified') {
+        <div class="verified-box">
+          <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+          <div>
+            <strong>Your identity is verified</strong>
+            <p>You can post new rides, book seats, and travel across RideUs.</p>
+          </div>
+        </div>
+        <ion-button expand="block" color="success" (click)="onContinueToApp()"> Continue to RideUs </ion-button>
+        } @else if (verificationStatus() === 'pending') {
+        <div class="pending-box">
+          <ion-icon name="time-outline" color="warning"></ion-icon>
+          <div>
+            <strong>Review in progress</strong>
+            <p>
+              Your {{ userProfile()?.verification?.documentType === 'driving_license' ? 'Driving License' : 'National
+              ID' }} has been uploaded and is awaiting verification.
+            </p>
+          </div>
+        </div>
+
+        @if (!isProduction) {
+        <ion-button
+          expand="block"
+          color="secondary"
+          class="dev-approve-btn"
+          [disabled]="submitting()"
+          (click)="onApproveForDev()"
+        >
+          <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
+          Approve Verification (Dev Preview)
+        </ion-button>
+        } } @else {
+        <p class="status-copy">
+          Upload a clear photo of your Government ID or Driving License so riders and drivers can travel safely.
+        </p>
+        }
+      </ion-card-content>
+    </ion-card>
+
+    @if (verificationStatus() !== 'verified') { @if (errorMessage()) {
+    <ion-note color="danger" class="error-banner">{{ errorMessage() }}</ion-note>
+    }
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Upload Identity Document</ion-card-title>
+        <ion-card-subtitle>Driving License enables both posting and booking rides</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-segment [value]="documentType()" (ionChange)="onDocumentTypeChange($any($event.detail.value))">
+          <ion-segment-button value="driving_license">
+            <ion-icon name="car-outline"></ion-icon>
+            <ion-label>Driving License</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="national_id">
+            <ion-icon name="id-card-outline"></ion-icon>
+            <ion-label>National ID</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+
+        <form [formGroup]="verificationForm" (ngSubmit)="onSubmitVerification()">
+          <ion-item lines="outline" class="field-spacer">
+            <ion-input
+              [label]="documentType() === 'driving_license' ? 'License number' : 'ID number'"
+              labelPlacement="floating"
+              placeholder="DL-9482012"
+              formControlName="documentNumber"
+            ></ion-input>
+          </ion-item>
+
+          <div class="upload-grid">
+            <label class="upload-tile" [class.has-file]="frontPreviewUrl()">
+              <input type="file" accept="image/*" (change)="onFileSelected($event, 'front')" />
+              @if (frontPreviewUrl()) {
+              <img [src]="frontPreviewUrl()" alt="Front document preview" />
+              <span class="tile-caption">Front uploaded (tap to change)</span>
+              } @else {
+              <ion-icon name="cloud-upload-outline"></ion-icon>
+              <strong>Front Photo *</strong>
+              <span>Tap to choose image</span>
+              }
+            </label>
+
+            <label class="upload-tile" [class.has-file]="backPreviewUrl()">
+              <input type="file" accept="image/*" (change)="onFileSelected($event, 'back')" />
+              @if (backPreviewUrl()) {
+              <img [src]="backPreviewUrl()" alt="Back document preview" />
+              <span class="tile-caption">Back uploaded (tap to change)</span>
+              } @else {
+              <ion-icon name="document-text-outline"></ion-icon>
+              <strong>Back Photo (Optional)</strong>
+              <span>Tap to choose image</span>
+              }
+            </label>
+          </div>
+
+          @if (documentType() === 'driving_license') {
+          <div class="vehicle-section">
+            <h3>Vehicle Details</h3>
+            <div class="two-col">
+              <ion-item lines="outline" class="field-spacer">
+                <ion-input
+                  label="Make"
+                  labelPlacement="floating"
+                  placeholder="Honda"
+                  formControlName="vehicleMake"
+                ></ion-input>
+              </ion-item>
+              <ion-item lines="outline" class="field-spacer">
+                <ion-input
+                  label="Model"
+                  labelPlacement="floating"
+                  placeholder="Civic"
+                  formControlName="vehicleModel"
+                ></ion-input>
+              </ion-item>
+            </div>
+            <div class="two-col">
+              <ion-item lines="outline" class="field-spacer">
+                <ion-input
+                  label="Color"
+                  labelPlacement="floating"
+                  placeholder="Blue"
+                  formControlName="vehicleColor"
+                ></ion-input>
+              </ion-item>
+              <ion-item lines="outline" class="field-spacer">
+                <ion-input
+                  label="License plate"
+                  labelPlacement="floating"
+                  placeholder="7ABC987"
+                  formControlName="vehiclePlate"
+                ></ion-input>
+              </ion-item>
+            </div>
+          </div>
+          }
+
+          <ion-button
+            expand="block"
+            type="submit"
+            class="submit-btn"
+            [disabled]="submitting() || verificationForm.invalid"
+          >
+            @if (submitting()) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+            Uploading Documents... } @else {
+            <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
+            Submit for Verification }
+          </ion-button>
+        </form>
+      </ion-card-content>
+    </ion-card>
+    } }
+  </div>
+</ion-content>
