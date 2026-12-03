@@ -80,7 +80,8 @@ export class VerificationPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly toastCtrl = inject(ToastController);
 
-  readonly isProduction = environment.production;
+  readonly isMockMode = this.authService.isMockMode;
+  readonly canDemoApprove = this.authService.isMockMode || !environment.production;
   readonly userProfile = this.authService.userProfile;
   readonly isAuthenticated = this.authService.isAuthenticated;
 
@@ -143,6 +144,29 @@ export class VerificationPage implements OnInit, OnDestroy {
     if (value === 'national_id' || value === 'driving_license') {
       this.documentType.set(value);
     }
+  }
+
+  onLoadSampleDocument(): void {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" rx="16" fill="#0f766e"/><text x="24" y="54" fill="#fff" font-family="sans-serif" font-size="20" font-weight="700">RIDEUS DEMO ID</text><text x="24" y="96" fill="#ccfbf1" font-family="sans-serif" font-size="14">VERIFICATION SAMPLE DOCUMENT</text></svg>';
+    const file = new File([svg], 'demo-id-front.svg', { type: 'image/svg+xml' });
+    this.revokePreview(this.frontPreviewUrl());
+    this.frontFile.set(file);
+    this.frontPreviewUrl.set(URL.createObjectURL(file));
+
+    if (!this.verificationForm.controls.documentNumber.value.trim()) {
+      this.verificationForm.controls.documentNumber.setValue('DL-DEMO-2026');
+    }
+    if (this.documentType() === 'driving_license') {
+      const raw = this.verificationForm.getRawValue();
+      this.verificationForm.patchValue({
+        vehicleMake: raw.vehicleMake || 'Honda',
+        vehicleModel: raw.vehicleModel || 'Civic',
+        vehicleColor: raw.vehicleColor || 'Silver',
+        vehiclePlate: raw.vehiclePlate || 'DEMO123',
+      });
+    }
+    this.errorMessage.set(null);
   }
 
   onFileSelected(event: Event, side: 'front' | 'back'): void {

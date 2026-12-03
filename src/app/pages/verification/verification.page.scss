@@ -60,14 +60,6 @@
   line-height: 1.45;
 }
 
-.error-banner {
-  display: block;
-  padding: 10px 14px;
-  margin: 12px 0;
-  border-radius: 10px;
-  background: rgba(var(--ion-color-danger-rgb), 0.1);
-}
-
 .field-spacer {
   margin-top: 14px;
 }
@@ -135,12 +127,6 @@
     font-size: 0.95rem;
     font-weight: 700;
   }
-}
-
-.two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 .submit-btn {

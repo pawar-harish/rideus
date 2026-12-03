@@ -77,7 +77,7 @@
           </div>
         </div>
 
-        @if (!isProduction) {
+        @if (canDemoApprove) {
         <ion-button
           expand="block"
           color="secondary"
@@ -86,7 +86,7 @@
           (click)="onApproveForDev()"
         >
           <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
-          Approve Verification (Dev Preview)
+          Approve Verification (Demo Mode)
         </ion-button>
         } } @else {
         <p class="status-copy">
@@ -118,6 +118,21 @@
         </ion-segment>
 
         <form [formGroup]="verificationForm" (ngSubmit)="onSubmitVerification()">
+          @if (isMockMode) {
+          <ion-button
+            type="button"
+            expand="block"
+            fill="outline"
+            size="small"
+            color="secondary"
+            class="field-spacer"
+            (click)="onLoadSampleDocument()"
+          >
+            <ion-icon slot="start" name="document-text-outline"></ion-icon>
+            Fill Sample ID & Vehicle Info (Demo)
+          </ion-button>
+          }
+
           <ion-item lines="outline" class="field-spacer">
             <ion-input
               [label]="documentType() === 'driving_license' ? 'License number' : 'ID number'"

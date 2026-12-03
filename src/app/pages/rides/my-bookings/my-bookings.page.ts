@@ -6,6 +6,7 @@ import {
   AlertController,
   IonBadge,
   IonButton,
+  IonButtons,
   IonCard,
   IonCardContent,
   IonCardHeader,
@@ -29,10 +30,11 @@ import {
   carOutline,
   closeCircleOutline,
   openOutline,
+  refreshOutline,
   searchOutline,
   ticketOutline,
 } from 'ionicons/icons';
-import type { Subscription } from 'rxjs';
+import { type Subscription, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { RideService, toDate } from '../../../core/services/ride.service';
@@ -50,6 +52,7 @@ type BookingsTab = 'booked' | 'posted';
     RouterLink,
     IonHeader,
     IonToolbar,
+    IonButtons,
     IonTitle,
     IonContent,
     IonSegment,
@@ -72,6 +75,7 @@ export class MyBookingsPage implements OnInit, OnDestroy {
   private readonly alertCtrl = inject(AlertController);
   private readonly toastCtrl = inject(ToastController);
 
+  readonly isMockMode = this.rideService.isMockMode;
   readonly activeTab = signal<BookingsTab>('booked');
   readonly bookings = signal<Booking[]>([]);
   readonly postedRides = signal<Ride[]>([]);
@@ -87,33 +91,32 @@ export class MyBookingsPage implements OnInit, OnDestroy {
       calendarOutline,
       closeCircleOutline,
       openOutline,
+      refreshOutline,
       searchOutline,
       addCircleOutline,
     });
   }
 
-  async ngOnInit(): Promise<void> {
-    const { user } = await this.authService.waitForAuthState();
-    if (!user) {
-      this.loading.set(false);
-      return;
-    }
+  ngOnInit(): void {
+    this.bookingsSub = this.authService.firebaseUser$
+      .pipe(switchMap((user) => (user ? this.rideService.getMyBookings(user.uid) : of([]))))
+      .subscribe({
+        next: (items) => {
+          this.bookings.set(items);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
 
-    this.bookingsSub = this.rideService.getMyBookings(user.uid).subscribe({
-      next: (items) => {
-        this.bookings.set(items);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-      },
-    });
-
-    this.postedSub = this.rideService.getDriverRides(user.uid).subscribe({
-      next: (items) => {
-        this.postedRides.set(items);
-      },
-    });
+    this.postedSub = this.authService.firebaseUser$
+      .pipe(switchMap((user) => (user ? this.rideService.getDriverRides(user.uid) : of([]))))
+      .subscribe({
+        next: (items) => {
+          this.postedRides.set(items);
+        },
+      });
   }
 
   ngOnDestroy(): void {
@@ -169,6 +172,17 @@ export class MyBookingsPage implements OnInit, OnDestroy {
       ],
     });
     await alert.present();
+  }
+
+  async onResetSampleData(): Promise<void> {
+    this.rideService.resetSampleData();
+    const toast = await this.toastCtrl.create({
+      message: 'Sample rides and bookings restored.',
+      duration: 2400,
+      position: 'top',
+      color: 'medium',
+    });
+    await toast.present();
   }
 
   formatDate(value: Booking['rideSummary']['departureTime'] | Ride['departureTime']): Date {

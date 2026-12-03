@@ -74,7 +74,10 @@
     <ion-card>
       <ion-card-header>
         <ion-card-title>Verify your phone</ion-card-title>
-        <ion-card-subtitle>We will send a 6-digit SMS code via Firebase Auth</ion-card-subtitle>
+        <ion-card-subtitle>
+          {{ isMockMode ? 'Demo mode active · enter any number or pick a test account below' : 'We will send a 6-digit
+          SMS code via Firebase Auth' }}
+        </ion-card-subtitle>
       </ion-card-header>
       <ion-card-content>
         <form [formGroup]="phoneForm" (ngSubmit)="onSendOtp()">
@@ -114,13 +117,40 @@
         </form>
       </ion-card-content>
     </ion-card>
-    } @if (step() === 'otp') {
+
+    @if (isMockMode) {
+    <ion-card class="demo-card">
+      <ion-card-header>
+        <ion-card-subtitle>Demo Phone Numbers (OTP: {{ demoOtpCode }})</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content class="demo-list-content">
+        <ion-list lines="full">
+          @for (preset of demoPresets; track preset.e164Phone) {
+          <ion-item button (click)="onSelectDemoAccount(preset)">
+            <ion-icon slot="start" name="flash-outline" color="secondary"></ion-icon>
+            <ion-label>
+              <h3>{{ preset.label }} · {{ preset.e164Phone }}</h3>
+              <p>{{ preset.description }}</p>
+            </ion-label>
+          </ion-item>
+          }
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+    } } @if (step() === 'otp') {
     <ion-card>
       <ion-card-header>
         <ion-card-title>Enter 6-digit code</ion-card-title>
         <ion-card-subtitle>Sent to {{ fullPhone() }}</ion-card-subtitle>
       </ion-card-header>
       <ion-card-content>
+        @if (isMockMode) {
+        <div class="demo-otp-hint">
+          <span>Demo OTP code: <strong>{{ demoOtpCode }}</strong></span>
+          <ion-button size="small" fill="outline" (click)="onFillDemoOtp()">Fill OTP</ion-button>
+        </div>
+        }
+
         <form [formGroup]="otpForm" (ngSubmit)="onVerifyOtp()">
           <ion-item lines="outline">
             <ion-input

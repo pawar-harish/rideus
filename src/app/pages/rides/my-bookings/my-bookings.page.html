@@ -1,6 +1,13 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
     <ion-title>My Trips</ion-title>
+    @if (isMockMode) {
+    <ion-buttons slot="end">
+      <ion-button aria-label="Reset sample data" (click)="onResetSampleData()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    }
   </ion-toolbar>
 </ion-header>
 

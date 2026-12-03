@@ -4,6 +4,7 @@
 
 export const environment = {
   production: false,
+  useMockData: true, // Uses dummy phone numbers, OTP (123456), and sample rides/bookings for initial testing
   googleMapsApiKey: '', // Set your Google Maps Developer API key here (Maps JS, Places, Directions)
   firebase: {
     apiKey: 'AIzaSyAofZVerDBYx5iHlc9g6NTkG7Hgq8kIKcs',

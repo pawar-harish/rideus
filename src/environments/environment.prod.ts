@@ -1,5 +1,6 @@
 export const environment = {
   production: true,
+  useMockData: true, // Set to false once Firebase Phone Auth, Storage, and Google Maps API keys are enabled
   googleMapsApiKey: '', // Set your production Google Maps Developer API key here
   firebase: {
     apiKey: 'AIzaSyAofZVerDBYx5iHlc9g6NTkG7Hgq8kIKcs',

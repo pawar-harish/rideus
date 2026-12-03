@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
 import type { GeoPointLocation } from '../../models/ride.model';
+import { SAMPLE_LOCATIONS } from '../data/sample-data';
 
 import type {
   GMap,
@@ -15,51 +16,6 @@ import type {
   RouteCalculationResult,
   WindowWithGoogleMaps,
 } from './google-maps.types';
-
-const FALLBACK_CITIES: GeoPointLocation[] = [
-  {
-    placeId: 'fallback-sf',
-    address: 'San Francisco, CA, USA',
-    shortName: 'San Francisco',
-    lat: 37.7749,
-    lng: -122.4194,
-  },
-  {
-    placeId: 'fallback-sj',
-    address: 'San Jose, CA, USA',
-    shortName: 'San Jose',
-    lat: 37.3382,
-    lng: -121.8863,
-  },
-  {
-    placeId: 'fallback-oak',
-    address: 'Oakland, CA, USA',
-    shortName: 'Oakland',
-    lat: 37.8044,
-    lng: -122.2712,
-  },
-  {
-    placeId: 'fallback-palo-alto',
-    address: 'Palo Alto, CA, USA',
-    shortName: 'Palo Alto',
-    lat: 37.4419,
-    lng: -122.143,
-  },
-  {
-    placeId: 'fallback-la',
-    address: 'Los Angeles, CA, USA',
-    shortName: 'Los Angeles',
-    lat: 34.0522,
-    lng: -118.2437,
-  },
-  {
-    placeId: 'fallback-nyc',
-    address: 'New York, NY, USA',
-    shortName: 'New York',
-    lat: 40.7128,
-    lng: -74.006,
-  },
-];
 
 @Injectable({
   providedIn: 'root',
@@ -172,7 +128,7 @@ export class GoogleMapsService {
 
   async getPlaceDetails(placeId: string, fallbackText?: string): Promise<GeoPointLocation | null> {
     if (placeId.startsWith('fallback-')) {
-      const match = FALLBACK_CITIES.find((city) => city.placeId === placeId);
+      const match = SAMPLE_LOCATIONS.find((city) => city.placeId === placeId);
       return match ?? null;
     }
 
@@ -246,7 +202,7 @@ export class GoogleMapsService {
       }
     }
 
-    const fallbackMatch = FALLBACK_CITIES.find((c) => c.address.toLowerCase().includes(trimmed.toLowerCase()));
+    const fallbackMatch = SAMPLE_LOCATIONS.find((c) => c.address.toLowerCase().includes(trimmed.toLowerCase()));
     return fallbackMatch ?? null;
   }
 
@@ -481,7 +437,7 @@ export class GoogleMapsService {
 
   private searchFallbackPlaces(query: string): PlaceSuggestion[] {
     const normalized = query.toLowerCase();
-    const matches = FALLBACK_CITIES.filter(
+    const matches = SAMPLE_LOCATIONS.filter(
       (city) => city.address.toLowerCase().includes(normalized) || city.shortName.toLowerCase().includes(normalized),
     );
 

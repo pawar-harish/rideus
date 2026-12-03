@@ -14,21 +14,29 @@ import {
   updateDoc,
   where,
 } from '@angular/fire/firestore';
-import type { Observable } from 'rxjs';
-import { map } from 'rxjs';
+import { BehaviorSubject, type Observable, map } from 'rxjs';
 
+import { environment } from '../../../environments/environment';
 import type { Booking, CreateBookingPayload } from '../../models/booking.model';
 import type { CreateRidePayload, Ride, RideSearchFilters } from '../../models/ride.model';
+import { createSampleBookings, createSampleRides } from '../data/sample-data';
 
 import { AuthService } from './auth.service';
 import { GoogleMapsService } from './google-maps.service';
 
-export function toDate(value: Timestamp | Date | { seconds: number } | null | undefined): Date {
+const DEMO_RIDES_KEY = 'rideus_demo_rides_v1';
+const DEMO_BOOKINGS_KEY = 'rideus_demo_bookings_v1';
+
+export function toDate(value: Timestamp | Date | string | { seconds: number } | null | undefined): Date {
   if (!value) {
     return new Date();
   }
   if (value instanceof Date) {
     return value;
+  }
+  if (typeof value === 'string') {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
   }
   if (value instanceof Timestamp) {
     return value.toDate();
@@ -43,15 +51,35 @@ export function toDate(value: Timestamp | Date | { seconds: number } | null | un
   providedIn: 'root',
 })
 export class RideService {
-  private readonly firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore, { optional: true });
   private readonly authService = inject(AuthService);
   private readonly mapsService = inject(GoogleMapsService);
 
-  private readonly ridesCollection = collection(this.firestore, 'rides');
-  private readonly bookingsCollection = collection(this.firestore, 'bookings');
+  readonly isMockMode = environment.useMockData;
+
+  private readonly mockRidesSubject = new BehaviorSubject<Ride[]>([]);
+  private readonly mockBookingsSubject = new BehaviorSubject<Booking[]>([]);
+
+  constructor() {
+    if (this.isMockMode) {
+      this.initializeMockStore();
+    }
+  }
 
   searchRides(filters: RideSearchFilters = {}): Observable<Ride[]> {
-    const ridesQuery = query(this.ridesCollection, where('status', '==', 'active'), orderBy('departureTime', 'asc'));
+    if (this.isMockMode) {
+      return this.mockRidesSubject.asObservable().pipe(
+        map((rides) =>
+          rides
+            .filter((r) => r.status === 'active')
+            .sort((a, b) => toDate(a.departureTime).getTime() - toDate(b.departureTime).getTime()),
+        ),
+        map((rides) => this.applySearchFilters(rides, filters)),
+      );
+    }
+
+    const db = this.requireFirestore();
+    const ridesQuery = query(collection(db, 'rides'), where('status', '==', 'active'), orderBy('departureTime', 'asc'));
 
     return (collectionData(ridesQuery, { idField: 'id' }) as Observable<Ride[]>).pipe(
       map((rides) => this.applySearchFilters(rides, filters)),
@@ -59,13 +87,29 @@ export class RideService {
   }
 
   getRideById(rideId: string): Observable<Ride | null> {
-    const rideRef = doc(this.firestore, 'rides', rideId);
+    if (this.isMockMode) {
+      return this.mockRidesSubject.asObservable().pipe(map((rides) => rides.find((r) => r.id === rideId) ?? null));
+    }
+
+    const rideRef = doc(this.requireFirestore(), 'rides', rideId);
     return (docData(rideRef, { idField: 'id' }) as Observable<Ride | undefined>).pipe(map((ride) => ride ?? null));
   }
 
   getDriverRides(driverId: string): Observable<Ride[]> {
+    if (this.isMockMode) {
+      return this.mockRidesSubject
+        .asObservable()
+        .pipe(
+          map((rides) =>
+            rides
+              .filter((r) => r.driverId === driverId)
+              .sort((a, b) => toDate(b.departureTime).getTime() - toDate(a.departureTime).getTime()),
+          ),
+        );
+    }
+
     const driverQuery = query(
-      this.ridesCollection,
+      collection(this.requireFirestore(), 'rides'),
       where('driverId', '==', driverId),
       orderBy('departureTime', 'desc'),
     );
@@ -73,8 +117,20 @@ export class RideService {
   }
 
   getMyBookings(passengerId: string): Observable<Booking[]> {
+    if (this.isMockMode) {
+      return this.mockBookingsSubject
+        .asObservable()
+        .pipe(
+          map((bookings) =>
+            bookings
+              .filter((b) => b.passengerId === passengerId)
+              .sort((a, b) => toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime()),
+          ),
+        );
+    }
+
     const bookingsQuery = query(
-      this.bookingsCollection,
+      collection(this.requireFirestore(), 'bookings'),
       where('passengerId', '==', passengerId),
       orderBy('createdAt', 'desc'),
     );
@@ -82,8 +138,20 @@ export class RideService {
   }
 
   getBookingsForRide(rideId: string): Observable<Booking[]> {
+    if (this.isMockMode) {
+      return this.mockBookingsSubject
+        .asObservable()
+        .pipe(
+          map((bookings) =>
+            bookings
+              .filter((b) => b.rideId === rideId)
+              .sort((a, b) => toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime()),
+          ),
+        );
+    }
+
     const rideBookingsQuery = query(
-      this.bookingsCollection,
+      collection(this.requireFirestore(), 'bookings'),
       where('rideId', '==', rideId),
       orderBy('createdAt', 'desc'),
     );
@@ -99,6 +167,46 @@ export class RideService {
       throw new Error('Your account must be verified before posting a ride.');
     }
 
+    if (this.isMockMode) {
+      const now = new Date();
+      const rideId = `ride-demo-${Date.now()}`;
+      const newRide: Ride = {
+        id: rideId,
+        driverId: user.uid,
+        driver: {
+          uid: user.uid,
+          fullName: profile.fullName,
+          phoneNumber: profile.phoneNumber,
+          photoUrl: profile.photoUrl ?? '',
+          rating: profile.rating ?? 5.0,
+          isVerified: true,
+          ...(profile.vehicle ? { vehicle: profile.vehicle } : {}),
+        },
+        origin: payload.origin,
+        destination: payload.destination,
+        departureTime: payload.departureTime,
+        seatsTotal: payload.seatsTotal,
+        seatsAvailable: payload.seatsTotal,
+        pricePerSeat: payload.pricePerSeat,
+        currency: payload.currency ?? 'USD',
+        routePolyline: payload.routePolyline,
+        distanceMeters: payload.distanceMeters,
+        distanceText: payload.distanceText,
+        durationSeconds: payload.durationSeconds,
+        durationText: payload.durationText,
+        notes: payload.notes?.trim() ?? '',
+        preferences: payload.preferences,
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const nextRides = [newRide, ...this.mockRidesSubject.value];
+      this.updateMockRides(nextRides);
+      return rideId;
+    }
+
+    const db = this.requireFirestore();
     const rideDoc = {
       driverId: user.uid,
       driver: {
@@ -129,7 +237,7 @@ export class RideService {
       updatedAt: serverTimestamp(),
     };
 
-    const docRef = await addDoc(this.ridesCollection, rideDoc);
+    const docRef = await addDoc(collection(db, 'rides'), rideDoc);
     return docRef.id;
   }
 
@@ -145,10 +253,75 @@ export class RideService {
       throw new Error('Please select at least 1 seat.');
     }
 
-    const rideRef = doc(this.firestore, 'rides', payload.rideId);
-    const bookingRef = doc(this.bookingsCollection);
+    if (this.isMockMode) {
+      const rides = [...this.mockRidesSubject.value];
+      const rideIndex = rides.findIndex((r) => r.id === payload.rideId);
+      if (rideIndex === -1) {
+        throw new Error('This ride is no longer available.');
+      }
 
-    await runTransaction(this.firestore, async (transaction) => {
+      const ride = rides[rideIndex];
+      if (ride.driverId === user.uid) {
+        throw new Error('You cannot book seats on your own ride.');
+      }
+      if (ride.status !== 'active') {
+        throw new Error('This ride is no longer accepting bookings.');
+      }
+      if (ride.seatsAvailable < payload.seatsBooked) {
+        throw new Error(`Only ${ride.seatsAvailable} seat(s) left on this ride.`);
+      }
+
+      const remainingSeats = ride.seatsAvailable - payload.seatsBooked;
+      const now = new Date();
+      rides[rideIndex] = {
+        ...ride,
+        seatsAvailable: remainingSeats,
+        status: remainingSeats === 0 ? 'full' : 'active',
+        updatedAt: now,
+      };
+      this.updateMockRides(rides);
+
+      const bookingId = `booking-demo-${Date.now()}`;
+      const newBooking: Booking = {
+        id: bookingId,
+        rideId: payload.rideId,
+        passengerId: user.uid,
+        driverId: ride.driverId,
+        passenger: {
+          uid: user.uid,
+          fullName: profile.fullName,
+          phoneNumber: profile.phoneNumber,
+          photoUrl: profile.photoUrl ?? '',
+          isVerified: true,
+        },
+        rideSummary: {
+          driverId: ride.driverId,
+          driverName: ride.driver.fullName,
+          driverPhone: ride.driver.phoneNumber,
+          origin: ride.origin,
+          destination: ride.destination,
+          departureTime: ride.departureTime,
+          pricePerSeat: ride.pricePerSeat,
+          currency: ride.currency ?? 'USD',
+        },
+        seatsBooked: payload.seatsBooked,
+        totalPrice: Number((ride.pricePerSeat * payload.seatsBooked).toFixed(2)),
+        currency: ride.currency ?? 'USD',
+        pickupNote: payload.pickupNote?.trim() ?? '',
+        status: 'confirmed',
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      this.updateMockBookings([newBooking, ...this.mockBookingsSubject.value]);
+      return bookingId;
+    }
+
+    const db = this.requireFirestore();
+    const rideRef = doc(db, 'rides', payload.rideId);
+    const bookingRef = doc(collection(db, 'bookings'));
+
+    await runTransaction(db, async (transaction) => {
       const rideSnap = await transaction.get(rideRef);
       if (!rideSnap.exists()) {
         throw new Error('This ride is no longer available.');
@@ -214,9 +387,51 @@ export class RideService {
       throw new Error('You must be signed in to cancel a booking.');
     }
 
-    const bookingRef = doc(this.firestore, 'bookings', bookingId);
+    if (this.isMockMode) {
+      const bookings = [...this.mockBookingsSubject.value];
+      const bookingIndex = bookings.findIndex((b) => b.id === bookingId);
+      if (bookingIndex === -1) {
+        throw new Error('Booking not found.');
+      }
 
-    await runTransaction(this.firestore, async (transaction) => {
+      const booking = bookings[bookingIndex];
+      if (booking.passengerId !== user.uid) {
+        throw new Error('You are not authorized to cancel this booking.');
+      }
+      if (booking.status === 'cancelled') {
+        return;
+      }
+
+      const now = new Date();
+      bookings[bookingIndex] = {
+        ...booking,
+        status: 'cancelled',
+        updatedAt: now,
+      };
+      this.updateMockBookings(bookings);
+
+      const rides = [...this.mockRidesSubject.value];
+      const rideIndex = rides.findIndex((r) => r.id === booking.rideId);
+      if (rideIndex !== -1) {
+        const ride = rides[rideIndex];
+        if (ride.status !== 'cancelled' && ride.status !== 'completed') {
+          const restoredSeats = Math.min(ride.seatsTotal, ride.seatsAvailable + booking.seatsBooked);
+          rides[rideIndex] = {
+            ...ride,
+            seatsAvailable: restoredSeats,
+            status: restoredSeats > 0 ? 'active' : ride.status,
+            updatedAt: now,
+          };
+          this.updateMockRides(rides);
+        }
+      }
+      return;
+    }
+
+    const db = this.requireFirestore();
+    const bookingRef = doc(db, 'bookings', bookingId);
+
+    await runTransaction(db, async (transaction) => {
       const bookingSnap = await transaction.get(bookingRef);
       if (!bookingSnap.exists()) {
         throw new Error('Booking not found.');
@@ -230,7 +445,7 @@ export class RideService {
         return;
       }
 
-      const rideRef = doc(this.firestore, 'rides', booking.rideId);
+      const rideRef = doc(db, 'rides', booking.rideId);
       const rideSnap = await transaction.get(rideRef);
 
       transaction.update(bookingRef, {
@@ -258,11 +473,84 @@ export class RideService {
       throw new Error('You must be signed in to cancel a ride.');
     }
 
-    const rideRef = doc(this.firestore, 'rides', rideId);
+    if (this.isMockMode) {
+      const rides = [...this.mockRidesSubject.value];
+      const rideIndex = rides.findIndex((r) => r.id === rideId);
+      if (rideIndex === -1) {
+        return;
+      }
+      if (rides[rideIndex].driverId !== user.uid) {
+        throw new Error('You are not authorized to cancel this ride.');
+      }
+      rides[rideIndex] = {
+        ...rides[rideIndex],
+        status: 'cancelled',
+        updatedAt: new Date(),
+      };
+      this.updateMockRides(rides);
+      return;
+    }
+
+    const rideRef = doc(this.requireFirestore(), 'rides', rideId);
     await updateDoc(rideRef, {
       status: 'cancelled',
       updatedAt: serverTimestamp(),
     });
+  }
+
+  resetSampleData(): void {
+    if (!this.isMockMode) {
+      return;
+    }
+    this.updateMockRides(createSampleRides());
+    this.updateMockBookings(createSampleBookings());
+  }
+
+  private initializeMockStore(): void {
+    const storedRides = this.readJson<Ride[]>(DEMO_RIDES_KEY);
+    const storedBookings = this.readJson<Booking[]>(DEMO_BOOKINGS_KEY);
+
+    this.mockRidesSubject.next(storedRides?.length ? storedRides : createSampleRides());
+    this.mockBookingsSubject.next(storedBookings ?? createSampleBookings());
+  }
+
+  private updateMockRides(rides: Ride[]): void {
+    this.mockRidesSubject.next(rides);
+    this.writeJson(DEMO_RIDES_KEY, rides);
+  }
+
+  private updateMockBookings(bookings: Booking[]): void {
+    this.mockBookingsSubject.next(bookings);
+    this.writeJson(DEMO_BOOKINGS_KEY, bookings);
+  }
+
+  private readJson<T>(key: string): T | null {
+    try {
+      if (typeof localStorage === 'undefined') {
+        return null;
+      }
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeJson(key: string, value: unknown): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private requireFirestore(): Firestore {
+    if (!this.firestore) {
+      throw new Error('Firebase Firestore provider is not configured.');
+    }
+    return this.firestore;
   }
 
   private applySearchFilters(rides: Ride[], filters: RideSearchFilters): Ride[] {

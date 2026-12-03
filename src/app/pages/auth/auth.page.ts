@@ -19,6 +19,7 @@ import {
   IonInput,
   IonItem,
   IonLabel,
+  IonList,
   IonNote,
   IonSelect,
   IonSelectOption,
@@ -34,6 +35,7 @@ import {
   arrowForwardOutline,
   carSportOutline,
   checkmarkCircleOutline,
+  flashOutline,
   keyOutline,
   logOutOutline,
   personOutline,
@@ -41,6 +43,7 @@ import {
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 
+import { DEMO_ACCOUNT_PRESETS, DEMO_OTP_CODE, type DemoAccountPreset } from '../../core/data/sample-data';
 import { AuthService } from '../../core/services/auth.service';
 import type { ProfileSetupPayload } from '../../models/user.model';
 
@@ -66,6 +69,7 @@ type AuthStep = 'phone' | 'otp' | 'profile';
     IonCardContent,
     IonItem,
     IonLabel,
+    IonList,
     IonInput,
     IonTextarea,
     IonSelect,
@@ -93,6 +97,9 @@ export class AuthPage implements OnInit, OnDestroy {
 
   readonly userProfile = this.authService.userProfile;
   readonly isAuthenticated = this.authService.isAuthenticated;
+  readonly isMockMode = this.authService.isMockMode;
+  readonly demoPresets = DEMO_ACCOUNT_PRESETS;
+  readonly demoOtpCode = DEMO_OTP_CODE;
 
   private returnUrl = '/tabs/search-rides';
 
@@ -125,6 +132,7 @@ export class AuthPage implements OnInit, OnDestroy {
       checkmarkCircleOutline,
       arrowForwardOutline,
       logOutOutline,
+      flashOutline,
     });
   }
 
@@ -247,6 +255,18 @@ export class AuthPage implements OnInit, OnDestroy {
 
   onToggleVehicle(checked: boolean): void {
     this.includeVehicle.set(checked);
+  }
+
+  async onSelectDemoAccount(preset: DemoAccountPreset): Promise<void> {
+    this.phoneForm.patchValue({
+      countryCode: preset.countryCode,
+      phoneNumber: preset.localNumber,
+    });
+    await this.onSendOtp();
+  }
+
+  onFillDemoOtp(): void {
+    this.otpForm.controls.code.setValue(this.demoOtpCode);
   }
 
   onEditPhone(): void {

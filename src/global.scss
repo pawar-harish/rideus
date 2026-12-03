@@ -91,3 +91,9 @@
   font-weight: 700;
   font-size: 0.88rem;
 }
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
